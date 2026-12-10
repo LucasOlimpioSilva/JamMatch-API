@@ -5,6 +5,7 @@ import os
 # Importando os elementos definidos no modelo
 from model.base import Base
 from model.usuario import Usuario
+from model.banda import Banda
 
 # Diretório onde o banco será armazenado
 db_path = "database/"

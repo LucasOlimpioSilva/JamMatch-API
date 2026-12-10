@@ -12,7 +12,7 @@ class Usuario(Base):
     nome: Mapped[str] = mapped_column(String(100), nullable= False)
     email: Mapped[str] = mapped_column(String(150), unique=True, nullable=False)
     senha: Mapped[str] = mapped_column(String(255), nullable= False)
-    biografia: Mapped[str | None] = mapped_column(Text, nullable=True)
+    biografia: Mapped[str | None] = mapped_column(Text)
     cidade: Mapped[str | None] = mapped_column(String(100))
     estado: Mapped[str | None] = mapped_column(String(2))
     data_cadastro: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False, server_default=func.current_timestamp())
