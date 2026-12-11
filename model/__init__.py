@@ -6,6 +6,9 @@ import os
 from model.base import Base
 from model.usuario import Usuario
 from model.banda import Banda
+from model.instrumento import Instrumento
+from model.usuario_instrumento import UsuarioInstrumento
+from model.banda_instrumento import BandaInstrumento
 
 # Diretório onde o banco será armazenado
 db_path = "database/"
