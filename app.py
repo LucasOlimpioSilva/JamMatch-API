@@ -2,7 +2,7 @@
 from werkzeug.security import generate_password_hash
 from flask_openapi3 import OpenAPI, Info, Tag
 from model import Session, Usuario, Banda, Instrumento
-from schemas.usuario import UsuarioSchema, UsuarioResponseSchema
+from schemas.usuario import UsuarioSchema, UsuarioResponseSchema, UsuarioPath
 from schemas.resposta import ErrorSchema
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -113,6 +113,40 @@ def listar_usuarios():
 
     finally:
         session.close()
+
+
+@app.get("/usuarios/<id>", tags=[usuario_tag],
+         responses={
+    "200": UsuarioResponseSchema,
+    "404": ErrorSchema,
+    "500": ErrorSchema})
+
+def buscar_usuario(path: UsuarioPath):
+    '''Busca usuario pelo ID'''
+
+    # criando conexão com a base
+    session = Session()
+
+    usuario_id = path.id
+
+    try:
+        usuario = session.query(Usuario).filter(Usuario.id == usuario_id).first()
+
+        if not usuario:
+            error_msg = "Usuario não encontrado na base"
+            return {"message": error_msg}, 404
+        
+        usuario_response = UsuarioResponseSchema.model_validate(usuario)
+        return usuario_response.model_dump(mode="json"), 200
+        
+    except SQLAlchemyError:
+        error_msg = "Erro interno ao acessar o banco de dados"
+        session.rollback()
+        return {"message": error_msg}, 500
+
+    finally:
+        session.close()
+
 
 if __name__ == "__main__":
     app.run(debug=True)

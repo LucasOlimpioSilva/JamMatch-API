@@ -20,3 +20,7 @@ class UsuarioResponseSchema(BaseModel):
     cidade: str | None = None
     estado: str | None = None
     data_cadastro: datetime
+
+
+class UsuarioPath(BaseModel):
+    id:int
