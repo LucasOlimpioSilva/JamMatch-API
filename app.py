@@ -4,6 +4,7 @@ from flask_openapi3 import OpenAPI, Info, Tag
 from model import Session, Usuario, Banda, Instrumento
 from schemas.usuario import UsuarioSchema, UsuarioResponseSchema, UsuarioPath, UsuarioQuery, UsuarioListResponseSchema
 from schemas.resposta import ErrorSchema
+from schemas.instrumento import InstrumentoResponseSchema, InstrumentoListResponseSchema, InstrumentoQuery, InstrumentoPath
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 
@@ -130,10 +131,7 @@ def listar_usuarios(query: UsuarioQuery):
 
 
 @app.get("/usuarios/<id>", tags=[usuario_tag],
-         responses={
-    "200": UsuarioResponseSchema,
-    "404": ErrorSchema,
-    "500": ErrorSchema})
+         responses={"200": UsuarioResponseSchema,"404": ErrorSchema, "500": ErrorSchema})
 
 def buscar_usuario(path: UsuarioPath):
     """Busca um usuário cadastrado pelo seu ID."""
@@ -164,6 +162,81 @@ def buscar_usuario(path: UsuarioPath):
         session.rollback()
         return {"message": error_msg}, 500
 
+    finally:
+        session.close()
+
+@app.get("/instrumentos", tags=[instrumento_tag],
+         responses={"200":InstrumentoListResponseSchema, "500": ErrorSchema})
+def listar_instrumentos(query: InstrumentoQuery):
+    """Lista todos os instrumentos cadastrados ou filtra pelo nome."""
+
+    # Abre uma sessão com o banco de dados.
+    session = Session()
+
+    # Inicializa a lista que armazenará os instrumentos convertidos para o schema de resposta.
+    instrumentos_response = []
+
+    try:
+
+        # Cria uma consulta inicial de todos os instrumentos cadastrados.
+        consulta = session.query(Instrumento)
+
+        # Caso um nome seja informado, adiciona um filtro de correspondência parcial, sem diferenciar letras maiúsculas e minúsculas.
+
+        if query.nome:
+            consulta = consulta.filter(Instrumento.nome.ilike(f"%{query.nome}%"))
+
+        instrumentos = consulta.all()
+        
+        # Converte cada registro do banco para o schema de resposta.
+        for instrumento in instrumentos:
+            instrumento_response = InstrumentoResponseSchema.model_validate(instrumento)
+            instrumentos_response.append(instrumento_response)
+
+        # Serializa os objetos Pydantic em dicionários compatíveis com JSON.
+        resposta = [instrumento.model_dump(mode="json") for instrumento in instrumentos_response]
+        return resposta, 200
+    
+    except SQLAlchemyError:
+
+        error_msg = "Erro interno ao acessar o banco de dados"
+        session.rollback()
+        return {"message": error_msg}, 500
+
+    finally:
+        session.close()
+
+@app.get("/instrumentos/<id>", tags=[instrumento_tag],
+         responses={"200":InstrumentoResponseSchema, "500": ErrorSchema, "404": ErrorSchema})
+def busca_instrumento_por_id(path: InstrumentoPath):
+    """Busca um instrumento cadastrado pelo seu ID."""
+
+    # Abre uma sessão com o banco de dados.
+    session = Session()
+
+     # Recupera o ID informado no parâmetro da URL.
+    instrumento_id = path.id
+
+    try:
+        # Consulta o banco procurando um instrumento com o ID informado.
+        instrumento = session.query(Instrumento).filter(Instrumento.id == instrumento_id).first()
+
+        # Retorna 404 caso nenhum instrumento seja encontrado.
+        if not instrumento:
+            error_msg = "Instrumento não encontrado na base"
+            return {"message": error_msg}, 404
+                
+        # Converte o registro encontrado para o schema de resposta.
+        instrumento_response = InstrumentoResponseSchema.model_validate(instrumento)
+        
+        # Serializa os dados para JSON e retorna HTTP 200.
+        return instrumento_response.model_dump(mode="json"), 200
+    
+    except SQLAlchemyError:
+        error_msg = "Erro interno ao acessar o banco de dados"
+        session.rollback()
+        return {"message": error_msg}, 500
+    
     finally:
         session.close()
 
