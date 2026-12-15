@@ -2,7 +2,7 @@
 from werkzeug.security import generate_password_hash
 from flask_openapi3 import OpenAPI, Info, Tag
 from model import Session, Usuario, Banda, Instrumento
-from schemas.usuario import UsuarioSchema, UsuarioResponseSchema, UsuarioPath
+from schemas.usuario import UsuarioSchema, UsuarioResponseSchema, UsuarioPath, UsuarioQuery, UsuarioListResponseSchema
 from schemas.resposta import ErrorSchema
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -48,8 +48,9 @@ def home():
 @app.post("/usuarios", tags=[usuario_tag],
         responses={"201": UsuarioResponseSchema,"409":ErrorSchema, "500": ErrorSchema})
 def add_usuario(body: UsuarioSchema):
-    """Adiciona um novo usuario à base de dados"""
-    
+    """Cadastra um novo usuário na plataforma."""
+
+    # Cria uma instância de Usuario com os dados recebidos.
     usuario = Usuario(
         nome=body.nome,
         email=body.email,
@@ -59,14 +60,13 @@ def add_usuario(body: UsuarioSchema):
         estado=body.estado)
     
     
-    # criando conexão com a base
+    # Abre uma sessão com o banco de dados.
     session = Session()
     
     try:
         
-        # adicionando usuário
+        # Adiciona o usuário à sessão e persiste o registro no banco.
         session.add(usuario)
-        # efetivando o camando de adição de novo item na tabela
         session.commit()
 
         usuario_response = UsuarioResponseSchema.model_validate(usuario)
@@ -88,20 +88,34 @@ def add_usuario(body: UsuarioSchema):
 
 
 @app.get("/usuarios", tags=[usuario_tag],
-         responses={"500": ErrorSchema})
-def listar_usuarios():
-    """Lista todos os usuario da base de dados"""
+         responses={"200":UsuarioListResponseSchema, "500": ErrorSchema})
+def listar_usuarios(query: UsuarioQuery):
+    """Lista todos os usuários cadastrados ou filtra pelo nome."""
 
-    # criando conexão com a base
+    # Abre uma sessão com o banco de dados.
     session = Session()
+
+    # Inicializa a lista que armazenará os usuários convertidos para o schema de resposta.
     usuarios_response = []
 
     try:
-        # Consulta todos os usuarios do banco e armazena em "resposta"
-        for usuario in session.query(Usuario).all():
+
+        # Cria uma consulta inicial de todos os usuários cadastrados.
+        consulta = session.query(Usuario)
+
+        # Caso um nome seja informado, adiciona um filtro de correspondência parcial, sem diferenciar letras maiúsculas e minúsculas.
+
+        if query.nome:
+            consulta = consulta.filter(Usuario.nome.ilike(f"%{query.nome}%"))
+
+        usuarios = consulta.all()
+        
+        # Converte cada registro do banco para o schema de resposta.
+        for usuario in usuarios:
             usuario_response = UsuarioResponseSchema.model_validate(usuario)
             usuarios_response.append(usuario_response)
 
+        # Serializa os objetos Pydantic em dicionários compatíveis com JSON.
         resposta = [usuario.model_dump(mode="json") for usuario in usuarios_response]
         return resposta, 200
     
@@ -122,21 +136,27 @@ def listar_usuarios():
     "500": ErrorSchema})
 
 def buscar_usuario(path: UsuarioPath):
-    '''Busca usuario pelo ID'''
+    """Busca um usuário cadastrado pelo seu ID."""
 
-    # criando conexão com a base
+    # Abre uma sessão com o banco de dados.
     session = Session()
 
+    # Recupera o ID informado no parâmetro da URL.
     usuario_id = path.id
 
     try:
+        # Consulta o banco procurando um usuário com o ID informado.
         usuario = session.query(Usuario).filter(Usuario.id == usuario_id).first()
 
+        # Retorna 404 caso nenhum usuário seja encontrado.
         if not usuario:
             error_msg = "Usuario não encontrado na base"
             return {"message": error_msg}, 404
         
+        # Converte o registro encontrado para o schema de resposta.
         usuario_response = UsuarioResponseSchema.model_validate(usuario)
+        
+        # Serializa os dados para JSON e retorna HTTP 200.
         return usuario_response.model_dump(mode="json"), 200
         
     except SQLAlchemyError:

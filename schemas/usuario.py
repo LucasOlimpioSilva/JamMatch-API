@@ -1,5 +1,6 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict
+from pydantic import RootModel
 
 class UsuarioSchema(BaseModel):
     nome: str
@@ -24,3 +25,11 @@ class UsuarioResponseSchema(BaseModel):
 
 class UsuarioPath(BaseModel):
     id:int
+
+
+class UsuarioQuery(BaseModel):
+    nome: str | None = None
+
+    
+class UsuarioListResponseSchema(RootModel[list[UsuarioResponseSchema]]):
+    pass
