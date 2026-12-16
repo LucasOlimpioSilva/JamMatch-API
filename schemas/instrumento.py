@@ -1,4 +1,4 @@
-from pydantic import BaseModel, RootModel, ConfigDict
+from pydantic import BaseModel, RootModel, ConfigDict, Field
 
 
 class InstrumentoResponseSchema(BaseModel):
@@ -7,10 +7,10 @@ class InstrumentoResponseSchema(BaseModel):
     nome: str
 
 class InstrumentoQuery(BaseModel):
-    nome: str | None = None
+    nome: str | None = Field(default=None, min_length=1, max_length=100)
 
 class InstrumentoPath(BaseModel):
-    id: int
+    id: int = Field(gt=0)
 
 class InstrumentoListResponseSchema(RootModel[list[InstrumentoResponseSchema]]):
     pass
