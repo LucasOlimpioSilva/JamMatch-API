@@ -1,23 +1,19 @@
-from werkzeug.security import generate_password_hash
+from flask import redirect
 from flask_openapi3 import OpenAPI, Info, Tag
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from werkzeug.security import generate_password_hash
+
 from model import Session, Usuario, Banda, Instrumento
 from schemas.usuario import UsuarioSchema, UsuarioResponseSchema, UsuarioPath, UsuarioQuery, UsuarioListResponseSchema
 from schemas.resposta import ErrorSchema
 from schemas.instrumento import InstrumentoResponseSchema, InstrumentoListResponseSchema, InstrumentoQuery, InstrumentoPath
-from schemas.banda import BandaSchema ,BandaResponseSchema, BandaQuery, BandaPath, BandaListResponseSchema
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from flask import redirect
+from schemas.banda import BandaSchema, BandaResponseSchema, BandaQuery, BandaPath, BandaListResponseSchema
 
 
 info = Info(
     title="JamMatch API",
     version="1.0.0",
     description="API da plataforma JamMatch para conectar músicos e bandas."
-)
-
-home_tag = Tag(
-    name="Documentação",
-    description="Informações e documentação da API."
 )
 
 usuario_tag = Tag(
@@ -40,7 +36,7 @@ app = OpenAPI(__name__, info=info)
 
 @app.get("/")
 def home():
-    """Redireciona para o openapi"""
+    """Redireciona o acesso à raiz da API para a documentação Swagger."""
     return redirect("/openapi")
 
 
@@ -61,7 +57,7 @@ def add_usuario(body: UsuarioSchema):
             error_msg = "Um ou mais instrumentos não existem"
             return {"message": error_msg}, 404
 
-        # Cria uma instância de Usuario com os dados recebidos.
+        # Cria uma instância de Usuario, associando os instrumentos encontrados.
         usuario = Usuario(
             nome=body.nome,
             email=body.email,
@@ -71,7 +67,7 @@ def add_usuario(body: UsuarioSchema):
             estado=body.estado,
             instrumentos=instrumentos)
         
-        # Adiciona o usuário à sessão e persiste o registro no banco.
+        # Adiciona o usuário à sessão e confirma a transação no banco de dados.
         session.add(usuario)
         session.commit()
 
@@ -101,7 +97,7 @@ def listar_usuarios(query: UsuarioQuery):
     # Abre uma sessão com o banco de dados.
     session = Session()
 
-    # Inicializa a lista que armazenará os usuários convertidos para o schema de resposta.
+    # Inicializa a lista que armazenará os usuários convertidos.
     usuarios_response = []
 
     try:
@@ -109,7 +105,7 @@ def listar_usuarios(query: UsuarioQuery):
         # Cria uma consulta inicial de todos os usuários cadastrados.
         consulta = session.query(Usuario)
 
-        # Caso um nome seja informado, adiciona um filtro de correspondência parcial, sem diferenciar letras maiúsculas e minúsculas.
+        # Se um nome for informado, aplica um filtro de correspondência parcial, ignorando maiúsculas e minúsculas.
 
         if query.nome:
             consulta = consulta.filter(Usuario.nome.ilike(f"%{query.nome}%"))
@@ -144,7 +140,7 @@ def buscar_usuario(path: UsuarioPath):
     # Abre uma sessão com o banco de dados.
     session = Session()
 
-    # Recupera o ID informado no parâmetro da URL.
+    # Recupera o ID recebido na URL.
     usuario_id = path.id
 
     try:
@@ -153,7 +149,7 @@ def buscar_usuario(path: UsuarioPath):
 
         # Retorna 404 caso nenhum usuário seja encontrado.
         if not usuario:
-            error_msg = "Usuario não encontrado na base"
+            error_msg = "Usuário não encontrado na base de dados"
             return {"message": error_msg}, 404
         
         # Converte o registro encontrado para o schema de resposta.
@@ -178,7 +174,7 @@ def listar_instrumentos(query: InstrumentoQuery):
     # Abre uma sessão com o banco de dados.
     session = Session()
 
-    # Inicializa a lista que armazenará os instrumentos convertidos para o schema de resposta.
+    # Inicializa a lista que armazenará os instrumentos convertidos.
     instrumentos_response = []
 
     try:
@@ -186,7 +182,7 @@ def listar_instrumentos(query: InstrumentoQuery):
         # Cria uma consulta inicial de todos os instrumentos cadastrados.
         consulta = session.query(Instrumento)
 
-        # Caso um nome seja informado, adiciona um filtro de correspondência parcial, sem diferenciar letras maiúsculas e minúsculas.
+        # Se um nome for informado, aplica um filtro de correspondência parcial, ignorando maiúsculas e minúsculas.
 
         if query.nome:
             consulta = consulta.filter(Instrumento.nome.ilike(f"%{query.nome}%"))
@@ -219,7 +215,7 @@ def busca_instrumento_por_id(path: InstrumentoPath):
     # Abre uma sessão com o banco de dados.
     session = Session()
 
-     # Recupera o ID informado no parâmetro da URL.
+    # Recupera o ID recebido na URL.
     instrumento_id = path.id
 
     try:
@@ -228,7 +224,7 @@ def busca_instrumento_por_id(path: InstrumentoPath):
 
         # Retorna 404 caso nenhum instrumento seja encontrado.
         if not instrumento:
-            error_msg = "Instrumento não encontrado na base"
+            error_msg = "Instrumento não encontrado na base de dados"
             return {"message": error_msg}, 404
                 
         # Converte o registro encontrado para o schema de resposta.
@@ -270,7 +266,7 @@ def add_banda(body: BandaSchema):
             error_msg = "Um ou mais instrumentos não existem"
             return {"message": error_msg}, 404
 
-        # Cria uma instância de Banda com os dados recebidos.
+        # Cria uma instância de Banda associada ao usuário criador e aos instrumentos informados.
         banda = Banda(
             nome=body.nome,
             descricao=body.descricao,
@@ -280,11 +276,11 @@ def add_banda(body: BandaSchema):
             instrumentos=instrumentos
         )
 
-        # Adiciona a banda à sessão e persiste o registro no banco.
+        # Adiciona a banda à sessão e confirma a transação no banco de dados.
         session.add(banda)
         session.commit()
 
-        # Prepara os dados da banda para o schema de resposta e retorna a resposta.
+        # Converte a banda para o schema de resposta.
         
         banda_response = BandaResponseSchema.model_validate(banda)
         return banda_response.model_dump(mode="json"), 201
@@ -309,7 +305,7 @@ def listar_bandas(query: BandaQuery):
         # Cria uma consulta inicial de todas as bandas cadastradas.
         consulta = session.query(Banda)
 
-        # Caso um nome seja informado, adiciona um filtro de correspondência parcial.
+        # Se um nome for informado, aplica um filtro de correspondência parcial, ignorando maiúsculas e minúsculas.
         if query.nome:
             consulta = consulta.filter(Banda.nome.ilike(f"%{query.nome}%"))
 
@@ -320,12 +316,10 @@ def listar_bandas(query: BandaQuery):
 
         # Converte cada registro do banco para o schema de resposta.
         for banda in bandas:
-
             banda_response = BandaResponseSchema.model_validate(banda)
             bandas_response.append(banda_response)
 
         # Serializa os objetos Pydantic em dicionários compatíveis com JSON.
-
         return [banda.model_dump(mode="json") for banda in bandas_response], 200
 
     except SQLAlchemyError:
@@ -353,7 +347,7 @@ def buscar_banda(path: BandaPath):
 
         # Retorna 404 caso nenhuma banda seja encontrada.
         if not banda:
-            error_msg = "Banda não encontrada na base"
+            error_msg = "Banda não encontrada na base de dados"
             return {"message": error_msg}, 404
 
         # Converte o registro encontrado para o schema de resposta.
