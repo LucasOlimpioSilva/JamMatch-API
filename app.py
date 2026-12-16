@@ -114,6 +114,9 @@ def listar_usuarios(query: UsuarioQuery):
         if query.nome:
             consulta = consulta.filter(Usuario.nome.ilike(f"%{query.nome}%"))
 
+        if query.instrumento_id:
+            consulta = consulta.filter(Usuario.instrumentos.any(Instrumento.id == query.instrumento_id))
+
         usuarios = consulta.all()
         
         # Converte cada registro do banco para o schema de resposta.
@@ -316,6 +319,9 @@ def listar_bandas(query: BandaQuery):
         # Se um nome for informado, aplica um filtro de correspondência parcial, ignorando maiúsculas e minúsculas.
         if query.nome:
             consulta = consulta.filter(Banda.nome.ilike(f"%{query.nome}%"))
+
+        if query.instrumento_id:
+            consulta = consulta.filter(Banda.instrumentos.any(Instrumento.id == query.instrumento_id))
 
         bandas = consulta.all()
 

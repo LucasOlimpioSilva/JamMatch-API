@@ -32,6 +32,7 @@ class UsuarioPath(BaseModel):
 
 class UsuarioQuery(BaseModel):
     nome: str | None = Field(default=None, min_length=1, max_length=100)
+    instrumento_id: int | None = Field(default=None, gt=0)
 
     
 class UsuarioListResponseSchema(RootModel[list[UsuarioResponseSchema]]):

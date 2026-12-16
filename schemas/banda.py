@@ -27,6 +27,7 @@ class BandaPath(BaseModel):
 
 class BandaQuery(BaseModel):
     nome: str | None = Field(default=None, min_length=1, max_length=100)
+    instrumento_id: int | None = Field(default=None, gt=0)
 
 class BandaListResponseSchema(RootModel[list[BandaResponseSchema]]):
     pass
