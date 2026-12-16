@@ -41,7 +41,7 @@ def home():
 
 
 @app.post("/usuarios", tags=[usuario_tag],
-        responses={"201": UsuarioResponseSchema,"404":ErrorSchema ,"409":ErrorSchema, "500": ErrorSchema})
+        responses={"201": UsuarioResponseSchema,  "400": ErrorSchema, "404":ErrorSchema ,"409":ErrorSchema, "500": ErrorSchema})
 def add_usuario(body: UsuarioSchema):
     """Cadastra um novo usuário na plataforma."""   
     
@@ -50,6 +50,10 @@ def add_usuario(body: UsuarioSchema):
     
     try:
 
+        if len(body.instrumentos) != len(set(body.instrumentos)):
+            error_msg = "Não é permitido informar instrumentos duplicados"
+            return {"message": error_msg}, 400
+        
         # Busca no banco os instrumentos correspondentes aos IDs recebidos na requisição.
         instrumentos = session.query(Instrumento).filter(Instrumento.id.in_(body.instrumentos)).all()
 
@@ -242,7 +246,7 @@ def busca_instrumento_por_id(path: InstrumentoPath):
         session.close()
 
 @app.post("/bandas", tags=[banda_tag],
-          responses={"201": BandaResponseSchema, "404": ErrorSchema, "500": ErrorSchema})
+          responses={"201": BandaResponseSchema,"400": ErrorSchema, "404": ErrorSchema, "500": ErrorSchema})
 def add_banda(body: BandaSchema):
     """Cadastra uma nova banda na plataforma."""
 
@@ -250,6 +254,10 @@ def add_banda(body: BandaSchema):
     session = Session()
 
     try:
+
+        if len(body.instrumentos) != len(set(body.instrumentos)):
+            error_msg = "Não é permitido informar instrumentos duplicados"
+            return {"message": error_msg}, 400
 
         # Verifica se o usuário criador existe.
         usuario = session.query(Usuario).filter(Usuario.id == body.usuario_id).first()
