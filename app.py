@@ -1,4 +1,3 @@
-
 from werkzeug.security import generate_password_hash
 from flask_openapi3 import OpenAPI, Info, Tag
 from model import Session, Usuario, Banda, Instrumento
@@ -7,6 +6,7 @@ from schemas.resposta import ErrorSchema
 from schemas.instrumento import InstrumentoResponseSchema, InstrumentoListResponseSchema, InstrumentoQuery, InstrumentoPath
 from schemas.banda import BandaSchema ,BandaResponseSchema, BandaQuery, BandaPath, BandaListResponseSchema
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from flask import redirect
 
 
 info = Info(
@@ -32,40 +32,44 @@ banda_tag = Tag(
 
 instrumento_tag = Tag(
     name="Instrumentos",
-    description="Consulta e gerenciamento de instrumentos musicais."
+    description="Consulta de instrumentos musicais."
 )
 
 app = OpenAPI(__name__, info=info)
 
 
-@app.get("/", tags=[home_tag])
+@app.get("/")
 def home():
-    """Apresenta informações básicas da API."""
-    return {
-        "message": "Bem-vindo à API do JamMatch!",
-        "status": "online"
-    }
+    """Redireciona para o openapi"""
+    return redirect("/openapi")
 
 
 @app.post("/usuarios", tags=[usuario_tag],
-        responses={"201": UsuarioResponseSchema,"409":ErrorSchema, "500": ErrorSchema})
+        responses={"201": UsuarioResponseSchema,"404":ErrorSchema ,"409":ErrorSchema, "500": ErrorSchema})
 def add_usuario(body: UsuarioSchema):
-    """Cadastra um novo usuário na plataforma."""
-
-    # Cria uma instância de Usuario com os dados recebidos.
-    usuario = Usuario(
-        nome=body.nome,
-        email=body.email,
-        senha=generate_password_hash(body.senha),
-        biografia=body.biografia,
-        cidade=body.cidade,
-        estado=body.estado)
-    
+    """Cadastra um novo usuário na plataforma."""   
     
     # Abre uma sessão com o banco de dados.
     session = Session()
     
     try:
+
+        # Busca no banco os instrumentos correspondentes aos IDs recebidos na requisição.
+        instrumentos = session.query(Instrumento).filter(Instrumento.id.in_(body.instrumentos)).all()
+
+        if len(instrumentos) != len(body.instrumentos):
+            error_msg = "Um ou mais instrumentos não existem"
+            return {"message": error_msg}, 404
+
+        # Cria uma instância de Usuario com os dados recebidos.
+        usuario = Usuario(
+            nome=body.nome,
+            email=body.email,
+            senha=generate_password_hash(body.senha),
+            biografia=body.biografia,
+            cidade=body.cidade,
+            estado=body.estado,
+            instrumentos=instrumentos)
         
         # Adiciona o usuário à sessão e persiste o registro no banco.
         session.add(usuario)
@@ -280,18 +284,9 @@ def add_banda(body: BandaSchema):
         session.add(banda)
         session.commit()
 
-        # Prepara os dados da banda para o schema de resposta.
-        banda_response = BandaResponseSchema(
-            id=banda.id,
-            nome=banda.nome,
-            descricao=banda.descricao,
-            cidade=banda.cidade,
-            estado=banda.estado,
-            data_criacao=banda.data_criacao,
-            usuario_id=banda.usuario_id,
-            instrumentos=[inst.id for inst in banda.instrumentos]
-        )
-
+        # Prepara os dados da banda para o schema de resposta e retorna a resposta.
+        
+        banda_response = BandaResponseSchema.model_validate(banda)
         return banda_response.model_dump(mode="json"), 201
 
     except SQLAlchemyError:
@@ -325,22 +320,13 @@ def listar_bandas(query: BandaQuery):
 
         # Converte cada registro do banco para o schema de resposta.
         for banda in bandas:
-            banda_response = BandaResponseSchema(
-                id=banda.id,
-                nome=banda.nome,
-                descricao=banda.descricao,
-                cidade=banda.cidade,
-                estado=banda.estado,
-                data_criacao=banda.data_criacao,
-                usuario_id=banda.usuario_id,
-                instrumentos=[inst.id for inst in banda.instrumentos]
-            )
+
+            banda_response = BandaResponseSchema.model_validate(banda)
             bandas_response.append(banda_response)
 
         # Serializa os objetos Pydantic em dicionários compatíveis com JSON.
-        resposta = [banda.model_dump(mode="json") for banda in bandas_response]
 
-        return resposta, 200
+        return [banda.model_dump(mode="json") for banda in bandas_response], 200
 
     except SQLAlchemyError:
         error_msg = "Erro interno ao acessar o banco de dados"
@@ -371,18 +357,7 @@ def buscar_banda(path: BandaPath):
             return {"message": error_msg}, 404
 
         # Converte o registro encontrado para o schema de resposta.
-        banda_response = BandaResponseSchema(
-            id=banda.id,
-            nome=banda.nome,
-            descricao=banda.descricao,
-            cidade=banda.cidade,
-            estado=banda.estado,
-            data_criacao=banda.data_criacao,
-            usuario_id=banda.usuario_id,
-            instrumentos=[inst.id for inst in banda.instrumentos]
-        )
-
-        # Serializa os dados para JSON e retorna HTTP 200.
+        banda_response = BandaResponseSchema.model_validate(banda)
         return banda_response.model_dump(mode="json"), 200
 
     except SQLAlchemyError:
@@ -392,6 +367,5 @@ def buscar_banda(path: BandaPath):
 
     finally:
         session.close()
-        
 if __name__ == "__main__":
     app.run(debug=True)

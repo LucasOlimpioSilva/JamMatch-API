@@ -1,6 +1,7 @@
 import datetime
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 from typing import Annotated
+from schemas.instrumento import InstrumentoResponseSchema
 
 class BandaSchema(BaseModel):
     usuario_id: int = Field(gt=0)
@@ -19,7 +20,7 @@ class BandaResponseSchema(BaseModel):
     estado: str
     data_criacao: datetime.datetime
     usuario_id: int
-    instrumentos: list[int]
+    instrumentos: list[InstrumentoResponseSchema]
 
 class BandaPath(BaseModel):
     id:int = Field(gt=0)

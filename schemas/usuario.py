@@ -1,5 +1,7 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, RootModel, Field
+from typing import Annotated
+from schemas.instrumento import InstrumentoResponseSchema
 
 
 class UsuarioSchema(BaseModel):
@@ -9,7 +11,7 @@ class UsuarioSchema(BaseModel):
     biografia: str | None = Field(default=None, max_length=500)
     cidade: str | None = Field(default=None, max_length=100)
     estado: str | None = Field(default=None,min_length=2, max_length=2)
-
+    instrumentos: list[Annotated[int, Field(gt=0)]] = Field(default_factory=list)
 
 
 class UsuarioResponseSchema(BaseModel):
@@ -21,6 +23,7 @@ class UsuarioResponseSchema(BaseModel):
     cidade: str | None = None
     estado: str | None = None
     data_cadastro: datetime
+    instrumentos: list[InstrumentoResponseSchema]
 
 
 class UsuarioPath(BaseModel):
