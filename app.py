@@ -37,7 +37,7 @@ app = OpenAPI(__name__, info=info)
 @app.get("/")
 def home():
     """Redireciona o acesso à raiz da API para a documentação Swagger."""
-    return redirect("/openapi")
+    return redirect("/openapi/swagger")
 
 
 @app.post("/usuarios", tags=[usuario_tag],
