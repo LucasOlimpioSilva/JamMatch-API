@@ -1,8 +1,10 @@
 # JamMatch API
 
-API backend da plataforma **JamMatch**, um projeto desenvolvido como MVP para a pós-graduação em Desenvolvimento Full Stack da PUC-Rio.
+API REST da plataforma **JamMatch**, um protótipo desenvolvido como parte do projeto MVP da pós-graduação em Desenvolvimento Full Stack da PUC-Rio.
 
-O JamMatch tem como objetivo conectar músicos e bandas, permitindo a criação de perfis musicais, busca por instrumentos e estilos musicais, solicitações de conexão e compartilhamento de publicações.
+O JamMatch tem como proposta conectar músicos e bandas, facilitando a descoberta de parceiros musicais por meio de perfis, instrumentos e localização.
+
+Esta primeira versão funcional (MVP 1.0) concentra-se no cadastro e na consulta de músicos e bandas, servindo como base para futuras funcionalidades da plataforma.
 
 ## Tecnologias utilizadas
 
@@ -14,14 +16,52 @@ O JamMatch tem como objetivo conectar músicos e bandas, permitindo a criação 
 - **Pydantic** — validação e estruturação de dados.
 - **Flask-Cors** — configuração de compartilhamento de recursos entre origens.
 
+## Funcionalidades implementadas
+
+### Músicos
+- Cadastro de músicos.
+- Consulta de todos os músicos cadastrados.
+- Busca por nome.
+- Filtro por instrumento musical.
+- Consulta individual por ID.
+
+### Bandas
+- Cadastro de bandas vinculadas a um músico responsável.
+- Associação de múltiplos instrumentos musicais.
+- Consulta de todas as bandas cadastradas.
+- Busca por nome.
+- Filtro por instrumento musical.
+- Consulta individual por ID.
+
+### Instrumentos
+- Catálogo de instrumentos musicais previamente cadastrado no banco de dados.
+- Consulta de instrumentos.
+- Busca por nome.
+- Consulta individual por ID.
+
+## Endpoints implementados
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/usuarios` | Lista e filtra músicos |
+| POST | `/usuarios` | Cadastra um músico |
+| GET | `/usuarios/{id}` | Consulta um músico por ID |
+| GET | `/bandas` | Lista e filtra bandas |
+| POST | `/bandas` | Cadastra uma banda |
+| GET | `/bandas/{id}` | Consulta uma banda por ID |
+| GET | `/instrumentos` | Lista e filtra instrumentos |
+| GET | `/instrumentos/{id}` | Consulta um instrumento por ID |
+
 ## Estrutura do projeto
 
 ```text
 JamMatch-API/
-├── .venv/
-├── app.py
-├── .gitignore
+├── database/       # Gerado automaticamente na execução
+├── model/          # Modelos das entidades e relacionamentos
+├── Schema/         # Schemas de validação e estruturação de dados
+├── app.py          # Inicialização e configuração da API
 ├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
@@ -36,7 +76,7 @@ JamMatch-API/
 ### 2. Clonar o repositório
 
 ```bash
-git clone URL_DO_REPOSITORIO
+git clone https://github.com/LucasOlimpioSilva/JamMatch-API.git
 cd JamMatch-API
 ```
 
@@ -69,27 +109,27 @@ Com o ambiente virtual ativado, execute:
 python app.py
 ```
 
-A API estará disponível localmente em:
+A aplicação estará disponível localmente em:
 
-```text
-http://127.0.0.1:5000/
-```
+`http://127.0.0.1:5000/`
+
+O diretório `database/` e o banco de dados SQLite são criados automaticamente durante a inicialização da aplicação.
 
 ## Documentação da API
 
-A documentação interativa Swagger está disponível em:
+A documentação interativa Swagger/OpenAPI está disponível em:
 
-```text
-http://127.0.0.1:5000/openapi/
-```
+`http://127.0.0.1:5000/openapi`
 
-Por meio dela será possível visualizar e testar as rotas implementadas na API.
+Por meio dela, é possível visualizar as rotas implementadas, consultar os parâmetros, verificar os modelos de requisição e resposta e testar os endpoints diretamente.
 
 ## Status do projeto
 
-**Em desenvolvimento.**
+**MVP 1.0 — Protótipo acadêmico concluído.**
 
-As funcionalidades e os endpoints serão implementados gradualmente durante a construção do MVP.
+Esta versão contempla a estrutura inicial da API, persistência de dados, validação de entradas, relacionamentos entre entidades e integração com o frontend.
+
+Funcionalidades adicionais, como gerenciamento de integrantes de bandas, convites, conexões entre músicos e publicações, estão previstas para versões futuras.
 
 ## Autor
 
