@@ -1,5 +1,6 @@
 from flask import redirect
 from flask_openapi3 import OpenAPI, Info, Tag
+from flask_cors import CORS
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import generate_password_hash
 
@@ -32,6 +33,8 @@ instrumento_tag = Tag(
 )
 
 app = OpenAPI(__name__, info=info)
+
+CORS(app, origins="*")
 
 
 @app.get("/")
@@ -375,5 +378,6 @@ def buscar_banda(path: BandaPath):
 
     finally:
         session.close()
+
 if __name__ == "__main__":
     app.run(debug=True)
